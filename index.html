@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>HIGHCOON · Un día en las Highlands</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Oxanium:wght@400;600&family=Exo+2:ital,wght@1,500&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#050a08;overflow:hidden;font-family:'Oxanium',sans-serif;color:#cfe}
+  #c{position:fixed;inset:0;display:block}
+  .panel{position:fixed;background:rgba(5,14,10,.82);border:1px solid #39FF88;box-shadow:0 0 14px rgba(57,255,136,.25),inset 0 0 30px rgba(57,255,136,.05);
+    clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);padding:12px 16px;pointer-events:none}
+  .panel::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(57,255,136,.04) 3px 4px);pointer-events:none}
+  #trpm{top:16px;left:16px;width:300px}
+  #trpm h1{font-family:'Orbitron';font-size:13px;letter-spacing:3px;color:#39FF88}
+  #trpm small{font-family:'Share Tech Mono';font-size:10px;color:#7fb}
+  .hexrow{display:flex;gap:6px;margin:10px 0 8px}
+  .hex{width:30px;height:34px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#123;opacity:.35;transition:all .4s}
+  .hex.on{opacity:1;box-shadow:0 0 12px currentColor}
+  .bar{font-family:'Share Tech Mono';font-size:11px;margin-top:4px}
+  .bar div{height:5px;background:#153;margin-top:2px}
+  .bar div span{display:block;height:100%;transition:width .5s}
+  #clock{top:16px;right:16px;min-width:260px;text-align:right}
+  #clock .t{font-family:'Orbitron';font-size:26px;color:#39FF88}
+  #clock .p{font-size:12px;color:#9fd;margin-top:4px}
+  #clock .h{font-family:'Share Tech Mono';font-size:11px;color:#7fb;margin-top:6px}
+  #dlg{bottom:20px;left:50%;transform:translateX(-50%);width:min(760px,92vw);display:flex;gap:14px;align-items:center}
+  #dlg pre{font-family:'Share Tech Mono';font-size:9px;line-height:9px;color:#39FF88;white-space:pre}
+  #dlg p{font-family:'Exo 2';font-style:italic;font-size:15px;line-height:1.4}
+  #prompt{position:fixed;bottom:150px;left:50%;transform:translateX(-50%);font-family:'Orbitron';font-size:14px;color:#39FF88;text-shadow:0 0 10px #39FF88;display:none}
+  #flash{position:fixed;inset:0;pointer-events:none;background:#dc2626;opacity:0;transition:opacity .15s}
+  .overlay{position:fixed;inset:0;background:rgba(3,8,6,.92);display:flex;align-items:center;justify-content:center;z-index:10}
+  .box{max-width:620px;padding:30px;border:1px solid #39FF88;box-shadow:0 0 30px rgba(57,255,136,.3);background:#061009;
+    clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px)}
+  .box h2{font-family:'Orbitron';color:#39FF88;letter-spacing:3px;margin-bottom:12px}
+  .box p{margin:8px 0;line-height:1.5;font-size:14px}
+  .box pre{font-family:'Share Tech Mono';color:#39FF88;font-size:12px;line-height:13px;margin:10px 0}
+  .tag{font-family:'Share Tech Mono';font-size:11px;padding:1px 5px;border:1px solid;margin-right:4px}
+  .lore{color:#a855f7;border-color:#a855f7}.real{color:#14b8a6;border-color:#14b8a6}.guia{color:#39FF88;border-color:#39FF88}
+  button{font-family:'Orbitron';background:#0a1f14;color:#39FF88;border:1px solid #39FF88;padding:10px 20px;cursor:pointer;margin:6px 6px 0 0;letter-spacing:1px}
+  button:hover{background:#39FF88;color:#061009}
+  .hidden{display:none!important}
+  kbd{font-family:'Share Tech Mono';border:1px solid #7fb;padding:0 4px;color:#fff}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="flash"></div>
+
+<div id="trpm" class="panel">
+  <h1>TRPM-8</h1><small>Terpene Regulation Power Matrix · 8 — "Terp Mate"</small>
+  <div class="hexrow" id="hexes"></div>
+  <div class="bar">ALERTA <div><span id="bA" style="background:#facc15;width:0%"></span></div></div>
+  <div class="bar">CALMA <div><span id="bC" style="background:#1d4ed8;width:0%"></span></div></div>
+  <div class="bar">HAMBRE <div><span id="bH" style="background:#dc2626;width:0%"></span></div></div>
+  <small id="scan" style="display:block;margin-top:8px">lectura: good vibes · ambiente estable</small>
+</div>
+
+<div id="clock" class="panel">
+  <div class="t" id="time">07:00</div>
+  <div class="p" id="phase">Despertar en las Highlands</div>
+  <div class="h" id="hint">Camina hasta Elder Bear y presiona E</div>
+</div>
+
+<div id="prompt">[ E ] interactuar</div>
+
+<div id="dlg" class="panel">
+<pre> /\_/\
+( <> )  HIGHCOON
+ \_-_/</pre>
+  <p id="dtxt">High there it's your bud Highcoon.</p>
+</div>
+
+<div id="start" class="overlay"><div class="box">
+<h2>HIGHCOON · UN DÍA EN LAS HIGHLANDS</h2>
+<pre>      /\_____/\
+     (  <>   <>  )     High there it's your bud Highcoon!
+      \   -_-   /
+   ____\_______/____
+  |  TRPM-8 online  |</pre>
+<p>Vive un día conmigo: amanecer en las Highlands, atrapar las good vibes del Octeto, trabajar en el lab, y a las <b>4:20 pm</b>… bueno, ya verás. Nada de destruir: aquí se <b>regula</b>, nunca se suprime.</p>
+<p><kbd>W A S D</kbd> mover · <kbd>mouse</kbd> arrastrar para girar la cámara · <kbd>E</kbd> interactuar · <kbd>Space</kbd> salto · <kbd>1 2 3</kbd> transmutar</p>
+<p><span class="tag guia">GUÍA</span> Esta es una experiencia de lore y educación sobre aromas y terpenos. No es consejo médico ni promueve consumo.</p>
+<button id="go">ENTRAR AL UNIVERSO 175</button>
+</div></div>
+
+<div id="quiz" class="overlay hidden"><div class="box">
+<h2 id="qTitle">HIGHNALYZE</h2>
+<div id="qBody"></div>
+<div id="qBtns"></div>
+</div></div>
+
+<div id="end" class="overlay hidden"><div class="box">
+<h2>FIN DEL DÍA · HIGHLANDS NIGHT</h2>
+<pre>  /\_/\
+ ( <> )  ★ ★ ★
+  \_-_/</pre>
+<div id="endTxt"></div>
+<p style="font-family:'Exo 2';font-style:italic;color:#39FF88;margin-top:14px">Keep up the high vibes 🍃</p>
+<button onclick="location.reload()">REVIVIR EL DÍA</button>
+</div></div>
+
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+/* ───────────── CANON DATA ───────────── */
+const TERPS=[
+ {n:'Limoneno',hex:'#facc15',c:0xfacc15,cls:'Alerta',ar:'Cáscara de cítrico · china, limón, toronja',lore:'Ánimo, reflejos, creatividad. Vibrite: Spark.',real:'La aromaterapia cítrica se estudia por su posible efecto en el ánimo; evidencia limitada.'},
+ {n:'Mirceno',hex:'#1d4ed8',c:0x1d4ed8,cls:'Calma',ar:'Terroso, fruta madura · mango, lemongrass, tomillo',lore:'Relajación profunda. Vibrite: Tide.',real:'Suele ser el terpeno más abundante en cannabis; su fama sedante es popular, evidencia humana limitada.'},
+ {n:'Beta-Cariofileno',hex:'#dc2626',c:0xdc2626,cls:'Hambre',ar:'Pimienta, especia, madera · pimienta negra, clavo',lore:'Controla el apetito. Recupera bad vibes de Alerta. Vibrite: Ember.',real:'Único terpeno común que se une al receptor CB2; se estudia por su rol antiinflamatorio.'},
+ {n:'Linalool',hex:'#ec4899',c:0xec4899,cls:'Calma',ar:'Floral · lavanda, cilantro, abedul',lore:'Calma suave; agilidad y resistencia. Vibrite: Bloom.',real:'Aroma principal de la lavanda; estudiado en aromaterapia por posible efecto relajante.'},
+ {n:'Terpinoleno',hex:'#a855f7',c:0xa855f7,cls:'Calma',ar:'Herbal, floral, cítrico · tea tree, nuez moscada, lila',lore:'Tranquilidad profunda. Recupera energía terpénica. Vibrite: Mist.',real:'Rara vez dominante; apenas estudiado en humanos.'},
+ {n:'Humuleno',hex:'#f97316',c:0xf97316,cls:'Hambre',ar:'Herbal, madera, lúpulo · hops, salvia, jengibre',lore:'Regula el apetito. Vibrite: Root.',real:'Aroma del lúpulo; propiedades antiinflamatorias estudiadas en modelos de laboratorio.'},
+ {n:'Alfa-Pineno',hex:'#14b8a6',c:0x14b8a6,cls:'Alerta',ar:'Pino fresco, resina · romero, agujas de pino, eneldo',lore:'Afila la cognición. Vibrite: Frost.',real:'Entre los terpenos más abundantes de la naturaleza; posible efecto en memoria, evidencia preliminar.'},
+ {n:'Beta-Pineno',hex:'#22c55e',c:0x22c55e,cls:'Alerta',ar:'Pino, herbal · pino, comino, albahaca',lore:'Clarifica el pensamiento. Vibrite: Vine.',real:'Poca investigación específica en humanos.'},
+];
+const hexes=document.getElementById('hexes');
+TERPS.forEach(t=>{const d=document.createElement('div');d.className='hex';d.style.color=t.hex;d.style.background=t.hex;hexes.appendChild(d);t.el=d;});
+
+/* ───────────── SCENE ───────────── */
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x8fb8d8,60,170);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,400);
+const hemi=new THREE.HemisphereLight(0xcfe8ff,0x1f3b22,.9);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,far:200});scene.add(sun);
+const ambientGlow=new THREE.PointLight(0x39FF88,0,40);scene.add(ambientGlow);
+
+const H=(x,z)=>1.8*Math.sin(x*.07)*Math.cos(z*.06)+.9*Math.sin(x*.19+z*.13)+.4*Math.cos(x*.31-z*.27);
+const terrainGeo=new THREE.PlaneGeometry(260,260,110,110);terrainGeo.rotateX(-Math.PI/2);
+const pa=terrainGeo.attributes.position;
+for(let i=0;i<pa.count;i++){pa.setY(i,H(pa.getX(i),pa.getZ(i)));}
+terrainGeo.computeVertexNormals();
+const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshLambertMaterial({color:0x3f8f3a}));terrain.receiveShadow=true;scene.add(terrain);
+
+const mat=(c,o={})=>new THREE.MeshLambertMaterial({color:c,...o});
+function place(obj,x,z,dy=0){obj.position.set(x,H(x,z)+dy,z);scene.add(obj);return obj;}
+
+// trees
+const rnd=(a,b)=>a+Math.random()*(b-a);
+for(let i=0;i<140;i++){
+  const x=rnd(-120,120),z=rnd(-120,120);
+  if(Math.hypot(x,z)<14||Math.hypot(x-25,z-15)<13||Math.hypot(x+22,z+12)<10||z<-60)continue;
+  const g=new THREE.Group();
+  const tr=new THREE.Mesh(new THREE.CylinderGeometry(.3,.45,2.2,6),mat(0x5a3b1e));tr.position.y=1.1;g.add(tr);
+  const s=rnd(.8,1.5);
+  for(let k=0;k<3;k++){const co=new THREE.Mesh(new THREE.ConeGeometry(2.2*s-k*.5,3*s,7),mat(k%2?0x2e7d32:0x1f6b2b));co.position.y=2.6+k*1.6*s;co.castShadow=true;g.add(co);}
+  place(g,x,z);
+}
+// virere plants (decor)
+const leafMat=mat(0x6fdc5c);
+for(let i=0;i<40;i++){
+  const x=rnd(-50,50),z=rnd(-40,50);if(Math.hypot(x,z)<6)continue;
+  const g=new THREE.Group();
+  for(let k=0;k<5;k++){const l=new THREE.Mesh(new THREE.ConeGeometry(.25,1.3,4),leafMat);l.rotation.z=(k/5)*Math.PI*2;l.rotation.x=.5;l.position.y=.6;g.add(l);}
+  place(g,x,z);
+}
+// cabin (bear family home)
+const cabin=new THREE.Group();
+const cb=new THREE.Mesh(new THREE.BoxGeometry(8,4,7),mat(0x7a4b23));cb.position.y=2;cb.castShadow=true;cabin.add(cb);
+const cr=new THREE.Mesh(new THREE.ConeGeometry(6.5,3.5,4),mat(0x4b2a12));cr.position.y=5.7;cr.rotation.y=Math.PI/4;cabin.add(cr);
+const door=new THREE.Mesh(new THREE.BoxGeometry(1.6,2.6,.2),mat(0x2b1a0c));door.position.set(0,1.3,3.55);cabin.add(door);
+place(cabin,-22,-12);
+// lab
+const lab=new THREE.Group();
+const floor=new THREE.Mesh(new THREE.BoxGeometry(14,.4,12),mat(0x0b1612));floor.position.y=.2;lab.add(floor);
+const wallM=mat(0x0d1f17);
+const wb=new THREE.Mesh(new THREE.BoxGeometry(14,7,.5),wallM);wb.position.set(0,3.5,-6);lab.add(wb);
+const wl=new THREE.Mesh(new THREE.BoxGeometry(.5,7,12),wallM);wl.position.set(-7,3.5,0);lab.add(wl);
+const wr=wl.clone();wr.position.x=7;lab.add(wr);
+const roof=new THREE.Mesh(new THREE.BoxGeometry(14.6,.5,12.6),mat(0x101e18));roof.position.y=7.2;lab.add(roof);
+const edges=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(14.6,7.4,12.6)),new THREE.LineBasicMaterial({color:0x39FF88}));edges.position.y=3.6;lab.add(edges);
+const bench=new THREE.Mesh(new THREE.BoxGeometry(6,1.1,1.6),mat(0x1b3a2c));bench.position.set(0,.95,-3.5);lab.add(bench);
+const screen=new THREE.Mesh(new THREE.PlaneGeometry(5,2.2),new THREE.MeshBasicMaterial({color:0x39FF88}));screen.position.set(0,3.4,-5.7);lab.add(screen);
+const labLight=new THREE.PointLight(0x39FF88,1.2,25);labLight.position.set(0,5,0);lab.add(labLight);
+const LAB=new THREE.Vector3(25,0,15);place(lab,LAB.x,LAB.z);
+// flatten feel: lab floor is above terrain; we clamp player y inside lab
+// DJ booth
+const booth=new THREE.Group();
+const bt=new THREE.Mesh(new THREE.BoxGeometry(4,1.2,1.4),mat(0x222));bt.position.y=.6;booth.add(bt);
+for(const sx of[-3,3]){const sp=new THREE.Mesh(new THREE.BoxGeometry(1.4,2.4,1.2),mat(0x111));sp.position.set(sx,1.2,0);booth.add(sp);}
+const strobe=new THREE.PointLight(0xec4899,0,30);strobe.position.y=4;booth.add(strobe);
+place(booth,-6,28);
+// Stigma City skyline
+for(let i=0;i<40;i++){const w=rnd(4,9),h=rnd(14,46);const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),mat(0x1a1f2a));b.position.set(rnd(-90,90),h/2-4,rnd(-125,-85));scene.add(b);}
+const tower=new THREE.Mesh(new THREE.BoxGeometry(10,70,10),mat(0x2a1a1a));tower.position.set(0,31,-110);scene.add(tower);
+const towerGlow=new THREE.PointLight(0xdc2626,2,120);towerGlow.position.set(0,70,-110);scene.add(towerGlow);
+
+/* ───────────── CHARACTERS ───────────── */
+function bear(color,extra){
+  const g=new THREE.Group();const m=mat(color);
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.8,1.2,4,8),m);body.position.y=1.6;body.castShadow=true;g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.7,10,10),m);head.position.y=3.1;g.add(head);
+  for(const s of[-.5,.5]){const e=new THREE.Mesh(new THREE.SphereGeometry(.22,6,6),m);e.position.set(s,3.7,0);g.add(e);}
+  const snout=new THREE.Mesh(new THREE.SphereGeometry(.3,6,6),mat(0xd9b38c));snout.position.set(0,2.95,.6);g.add(snout);
+  for(const s of[-.25,.25]){const e=new THREE.Mesh(new THREE.SphereGeometry(.08,5,5),mat(0x000));e.position.set(s,3.25,.62);g.add(e);}
+  if(extra)extra(g);return g;
+}
+const elder=place(bear(0x6b4a2a,g=>{const beard=new THREE.Mesh(new THREE.ConeGeometry(.4,.8,6),mat(0xd0c8b8));beard.position.set(0,2.5,.55);beard.rotation.x=Math.PI;g.add(beard);}),-16,-7);
+const jd=place(bear(0x8a6a3a,g=>{for(let k=0;k<4;k++){const l=new THREE.Mesh(new THREE.ConeGeometry(.2,.9,4),leafMat);l.position.set(Math.cos(k)*.5,3.9,Math.sin(k)*.5);l.rotation.z=k;g.add(l);}}),LAB.x+9,LAB.z+8);
+const mamba=place(bear(0x3d2b1a,g=>{const hp=new THREE.Mesh(new THREE.TorusGeometry(.75,.12,6,14,Math.PI),mat(0xec4899));hp.position.y=3.2;hp.rotation.x=Math.PI;g.add(hp);}),-6,26);
+jd.visible=false;
+
+// Highcoon
+const hc=new THREE.Group();
+const grey=mat(0x8a8f94),black=mat(0x0d0d0f);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.55,.9,4,8),grey);torso.position.y=1.25;torso.castShadow=true;hc.add(torso);
+const coat=new THREE.Mesh(new THREE.CapsuleGeometry(.62,.95,4,8),mat(0xf2f4f6));coat.position.y=1.22;coat.visible=false;hc.add(coat);
+const logo=new THREE.Mesh(new THREE.CircleGeometry(.18,6),mat(0xdc2626));logo.position.set(0,1.55,.63);logo.visible=false;hc.add(logo);
+const shorts=new THREE.Mesh(new THREE.CylinderGeometry(.5,.55,.5,8),mat(0x1d4ed8));shorts.position.y=.75;hc.add(shorts);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.55,10,10),grey);head.position.y=2.35;hc.add(head);
+const mask=new THREE.Mesh(new THREE.BoxGeometry(.95,.3,.5),black);mask.position.set(0,2.4,.32);hc.add(mask);
+for(const s of[-.2,.2]){const e=new THREE.Mesh(new THREE.SphereGeometry(.08,6,6),new THREE.MeshBasicMaterial({color:0x14532d}));e.position.set(s,2.42,.58);hc.add(e);}
+for(const s of[-.35,.35]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.16,.35,4),grey);ear.position.set(s,2.85,0);hc.add(ear);}
+const tail=new THREE.Group();
+for(let k=0;k<6;k++){const r=new THREE.Mesh(new THREE.CylinderGeometry(.18,.2,.3,8),k%2?black:grey);r.position.y=k*.3;tail.add(r);}
+tail.position.set(0,.9,-.5);tail.rotation.x=1.1;hc.add(tail);
+const bracer=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.4,6),mat(0x0d1f17,{emissive:0x39FF88,emissiveIntensity:.8}));bracer.position.set(.72,1.1,0);hc.add(bracer);
+const aura=new THREE.PointLight(0x39FF88,.6,8);aura.position.y=1.5;hc.add(aura);
+hc.position.set(-10,H(-10,-2),-2);scene.add(hc);
+
+// orbs
+const orbs=[];
+TERPS.forEach((t,i)=>{
+  const a=i/8*Math.PI*2+rnd(-.3,.3),r=rnd(16,32);
+  const x=Math.cos(a)*r,z=Math.sin(a)*r;
+  const o=new THREE.Mesh(new THREE.IcosahedronGeometry(.6,1),new THREE.MeshBasicMaterial({color:t.c}));
+  const l=new THREE.PointLight(t.c,1,10);o.add(l);
+  o.position.set(x,H(x,z)+1.5,z);o.userData=t;o.visible=false;scene.add(o);orbs.push(o);
+});
+// vibe killer
+const vk=new THREE.Group();
+const vkCore=new THREE.Mesh(new THREE.IcosahedronGeometry(1.4,1),new THREE.MeshLambertMaterial({color:0x330000,emissive:0xdc2626,emissiveIntensity:1.2}));vk.add(vkCore);
+for(let k=0;k<14;k++){const sp=new THREE.Mesh(new THREE.ConeGeometry(.2,1.4,4),mat(0x7f0000,{emissive:0xdc2626,emissiveIntensity:.6}));
+  const v=new THREE.Vector3().randomDirection();sp.position.copy(v.clone().multiplyScalar(1.6));sp.lookAt(v.clone().multiplyScalar(5));sp.rotateX(Math.PI/2);vk.add(sp);}
+const vkLight=new THREE.PointLight(0xdc2626,3,30);vk.add(vkLight);
+vk.visible=false;scene.add(vk);
+
+/* ───────────── HUD ───────────── */
+const $=id=>document.getElementById(id);
+let dlgTimer;
+function say(t,ms=6000){$('dtxt').textContent=t;clearTimeout(dlgTimer);}
+function setPhase(p,h){$('phase').textContent=p;$('hint').textContent=h;}
+function scan(t){$('scan').textContent='lectura: '+t;}
+function flash(){$('flash').style.opacity=.45;setTimeout(()=>$('flash').style.opacity=0,180);}
+const cls={Alerta:0,Calma:0,Hambre:0};
+function bars(){const tot=cls.Alerta+cls.Calma+cls.Hambre||1;$('bA').style.width=cls.Alerta/tot*100+'%';$('bC').style.width=cls.Calma/tot*100+'%';$('bH').style.width=cls.Hambre/tot*100+'%';}
+function quiz(title,body,btns){$('qTitle').textContent=title;$('qBody').innerHTML=body;const qb=$('qBtns');qb.innerHTML='';
+  btns.forEach(([l,f])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{f()};qb.appendChild(b);});$('quiz').classList.remove('hidden');}
+const closeQuiz=()=>$('quiz').classList.add('hidden');
+
+/* ───────────── TIME / PHASES ───────────── */
+let tmin=7*60,phase=0,started=false,collected=0,vkAlive=false,vkRewired=false,wrongs=0;
+const fmt=m=>{const h=Math.floor(m/60)%24,mm=Math.floor(m%60);const ap=h>=12?'PM':'AM';return `${((h+11)%12+1).toString().padStart(2,'0')}:${mm.toString().padStart(2,'0')} ${ap}`;};
+
+const near=(v,d)=>hc.position.distanceTo(v)<d;
+function target(){
+  switch(phase){
+    case 0:return [elder.position,4,'hablar con Elder Bear'];
+    case 2:return [new THREE.Vector3(LAB.x,H(LAB.x,LAB.z),LAB.z+5),5,'entrar al lab y ponerte la bata'];
+    case 3:return [new THREE.Vector3(LAB.x,H(LAB.x,LAB.z),LAB.z-3),4,'highnalyze en la mesa'];
+    case 5:return [mamba.position,5,'Alien Mamba · Night Session'];
+  }return null;
+}
+function interact(){
+  switch(phase){
+    case 0:
+      say('Elder Bear: "Buenos días, hijo. Las Highlands amanecieron con vibras nuevas. Ve a atraparlas: cada aroma te enseña algo." — Gracias, papá. El TRPM-8 ya las detecta.');
+      orbs.forEach(o=>o.visible=true);phase=1;tmin=7*60+40;
+      setPhase('Catch Good Vibes · 0/8','Recoge los 8 terpenos del Octeto que flotan por las Highlands');scan('8 firmas terpénicas naturales detectadas · emisión voluntaria');break;
+    case 2:
+      coat.visible=logo.visible=true;shorts.material.color.set(0xf2f4f6);phase=3;tmin=13*60;jd.visible=true;
+      say('Bata puesta. Modo laboratorio. JDazzler vino desde las Highlands con una muestra de virere para analizar. El bud scan está listo en la mesa.');
+      setPhase('13:00 · Laboratorio','Ve a la mesa y presiona E para highnalyze');scan('ambiente lab · Terp-nology activa');break;
+    case 3:doQuiz();break;
+    case 5:
+      strobe.intensity=3;phase=6;tmin=21*60;
+      say('Alien Mamba: "¡Highcoon! Esta noche el beat es full spectrum." El TRPM-8 vibra con la música. Good vibes por todas partes. Ningún terpeno fue suprimido hoy.');
+      setPhase('21:00 · Highlands Night Session','Baila un rato… el día se cierra');scan('good vibes máximas · ambiente en balance');
+      setTimeout(finish,9000);break;
+  }
+}
+function doQuiz(){
+  // JDazzler's sample: Limonene 1.1 · Beta-Pinene .6 · Myrcene .3 · Caryophyllene .2
+  quiz('HIGHNALYZE · Muestra de JDazzler',
+  `<p>Perfil: <b style="color:#facc15">Limoneno 1.1%</b> · <b style="color:#22c55e">Beta-Pineno 0.6%</b> · <b style="color:#1d4ed8">Mirceno 0.3%</b> · <b style="color:#dc2626">Cariofileno 0.2%</b></p>
+   <p>¿Qué clase de poder domina esta firma?</p>`,
+  [['ALERTA',()=>qRes(true)],['CALMA',()=>qRes(false)],['HAMBRE',()=>qRes(false)]]);
+}
+function qRes(ok){
+  closeQuiz();
+  quiz('RESULTADO',
+  `<p>${ok?'¡Brutal! Correcto.':'Casi. Suma por clase:'} <b>Alerta 77% · Calma 14% · Hambre 9%.</b> Domina el <b style="color:#facc15">Limoneno</b>.</p>
+   <p><span class="tag lore">LORE</span> Sinergia canon Limoneno + Beta-Pineno: energía mental clara y boost creativo sin nerviosismo. El Limoneno contrarresta al Mirceno, así que esa calma casi no se siente. Vibrite: Spark.</p>
+   <p><span class="tag real">REAL</span> El limoneno es el aroma de la cáscara cítrica; la aromaterapia cítrica se estudia por su posible efecto en el ánimo, con evidencia limitada.</p>
+   <p>JDazzler: "Esa strain es puro mediodía, hermano." Yo: "Entonces respétala: a las 4:20 tengo prueba #420 del Full Spectrum Device…"</p>`,
+  [['CONTINUAR',()=>{closeQuiz();phase=4;tmin=16*60+19;jd.visible=false;
+     setPhase('16:19 · Prueba #420','Algo no cuadra en la lectura…');scan('frecuencia inestable · origen: externo · ¡inversión!');
+     say('El TRPM-8 tiembla. Lectura invertida. Esto no viene de la planta: viene de Stigma City.');
+     setTimeout(spawnVK,2500);}]]);
+}
+function spawnVK(){
+  tmin=16*60+20;vk.visible=true;vkAlive=true;
+  const dir=hc.position.clone().sub(new THREE.Vector3(0,0,-110)).normalize();
+  vk.position.copy(hc.position).addScaledVector(dir,-30);vk.position.y=H(vk.position.x,vk.position.z)+3;
+  setPhase('4:20 PM · VIBE KILLER','Limoneno INVERTIDO: miedo sin preguntas. Acércate y pulsa 1 ALERTA · 2 CALMA · 3 HAMBRE');
+  scan('VIBE KILLER · Limoneno forzado al revés · hiperalerta sin curiosidad');
+  say('¡Un Vibe Killer! Limoneno invertido: alerta sin curiosidad, puro miedo. Ley de Transmutación: el exceso de una clase se absorbe y se convierte en la que lo contrarresta. ¿Qué clase recupera bad vibes de Alerta?');
+  towerGlow.intensity=6;
+}
+function counter(k){
+  if(!vkAlive||!near(vk.position,9))return;
+  if(k===3){
+    vkAlive=false;vkRewired=true;wrongs=0;
+    vkCore.material.emissive.set(0xffffff);vkCore.material.color.set(0xffffff);vkLight.color.set(0xffffff);
+    vk.children.forEach(c=>{if(c.material&&c!==vkCore){c.material.emissive.set(0x39FF88);c.material.color.set(0x39FF88);}});
+    towerGlow.intensity=2;ambientGlow.intensity=2;
+    say('¡Beta-Cariofileno! Hambre que absorbe el exceso de Alerta. No lo destruyo: lo rewireo. El Vibe Killer ahora es un Vibe Emitter. Hoy aprendí algo: más terpeno no es más poder. El terpeno correcto es la solución.');
+    scan('Vibe Emitter · emisión genuina · balance restaurado');
+    setPhase('17:00 · Rewired','Atardece. Ve donde Alien Mamba para cerrar el día (DJ booth cerca de la cabaña)');
+    phase=5;tmin=17*60;
+  }else{
+    wrongs++;flash();
+    say(k===1?'Más Alerta sobre Alerta… eso lo alimenta. Piensa en la Ley de Transmutación.':'La Calma lo frena un poco, pero en canon es el Cariofileno quien recupera las bad vibes de Alerta. Intenta Hambre.');
+  }
+}
+function finish(){
+  $('endTxt').innerHTML=`<p>Hoy en el universo 175: desperté con mi familia de osos, atrapé los 8 terpenos del Octeto, analicé una strain con JDazzler, y a las 4:20 pm rewireé un Vibe Killer con ${wrongs?wrongs+' intento(s) fallido(s)':'cero errores'}.</p>
+  <p><span class="tag lore">LORE</span> Regular, nunca suprimir. El balance es el verdadero poder.</p>
+  <p><span class="tag real">REAL</span> Los terpenos son moléculas aromáticas presentes en pinos, cítricos, lavanda y pimienta; la ciencia sobre sus efectos en humanos todavía está en desarrollo.</p>
+  <p><span class="tag guia">GUÍA</span> Si un día las vibras se ponen pesadas: agua, respiración 4-4-4-4, alguien de confianza cerca. Esto es lore y educación, no consejo médico.</p>`;
+  $('end').classList.remove('hidden');
+}
+
+/* ───────────── INPUT ───────────── */
+const keys={};
+addEventListener('keydown',e=>{keys[e.code]=true;
+  if(e.code==='KeyE')tryInteract();
+  if(e.code==='Digit1')counter(1);if(e.code==='Digit2')counter(2);if(e.code==='Digit3')counter(3);
+  if(e.code==='Space'&&onGround){vy=7;onGround=false;}});
+addEventListener('keyup',e=>keys[e.code]=false);
+let yaw=0,pitch=.35,drag=false,lx=0,ly=0;
+canvas.addEventListener('mousedown',e=>{drag=true;lx=e.clientX;ly=e.clientY});
+addEventListener('mouseup',()=>drag=false);
+addEventListener('mousemove',e=>{if(!drag)return;yaw-=(e.clientX-lx)*.005;pitch=Math.max(.05,Math.min(1.2,pitch+(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY;});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+$('go').onclick=()=>{$('start').classList.add('hidden');started=true;say('High there it\'s your bud Highcoon. Amaneció en las Highlands. Elder Bear me espera afuera de la cabaña.');};
+function tryInteract(){const t=target();if(t&&near(t[0],t[1]))interact();}
+
+/* ───────────── LOOP ───────────── */
+let vy=0,onGround=true,last=performance.now(),walkT=0;
+const insideLab=()=>Math.abs(hc.position.x-LAB.x)<7&&Math.abs(hc.position.z-LAB.z)<6;
+function groundY(){return insideLab()?H(LAB.x,LAB.z)+.4:H(hc.position.x,hc.position.z);}
+function daylight(){
+  const h=tmin/60;const d=Math.max(0,Math.min(1,1-Math.abs(h-13)/7));
+  const night=h>=19||h<6;
+  const sky=new THREE.Color().lerpColors(new THREE.Color(0x0a0f1f),new THREE.Color(0x8fc3ec),night?0.05:d*0.9+0.1);
+  if(h>=16&&h<19)sky.lerp(new THREE.Color(0xf97316),(h-16)/3*.5);
+  scene.background=sky;scene.fog.color.copy(sky);
+  sun.intensity=night?.1:.3+d;hemi.intensity=night?.25:.5+d*.5;
+  sun.position.set(Math.cos((h-6)/12*Math.PI)*60,Math.sin((h-6)/12*Math.PI)*60+5,20);
+}
+function frame(now){
+  requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(started&&$('quiz').classList.contains('hidden')&&$('end').classList.contains('hidden')){
+    tmin+=dt*.5;
+    // move
+    const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(f.z,0,-f.x);
+    const mv=new THREE.Vector3();
+    if(keys.KeyW)mv.add(f);if(keys.KeyS)mv.sub(f);if(keys.KeyD)mv.add(r);if(keys.KeyA)mv.sub(r);
+    if(mv.lengthSq()>0){mv.normalize();hc.position.addScaledVector(mv,9*dt);hc.rotation.y=Math.atan2(mv.x,mv.z);walkT+=dt*10;}
+    hc.position.x=Math.max(-120,Math.min(120,hc.position.x));hc.position.z=Math.max(-75,Math.min(120,hc.position.z));
+    vy-=22*dt;hc.position.y+=vy*dt;const gy=groundY();if(hc.position.y<=gy){hc.position.y=gy;vy=0;onGround=true;}
+    torso.position.y=1.25+Math.abs(Math.sin(walkT))*.06*(mv.lengthSq()?1:0);tail.rotation.z=Math.sin(now*.004)*.2;
+    // orbs
+    orbs.forEach((o,i)=>{if(!o.visible)return;o.rotation.y+=dt*2;o.position.y+=Math.sin(now*.003+i)*.004;
+      if(near(o.position,2.2)){o.visible=false;const t=o.userData;t.el.classList.add('on');cls[t.cls]++;bars();collected++;
+        say(`${t.n} atrapado · ${t.cls}. [REAL] Aroma: ${t.ar}. ${t.real} [LORE] ${t.lore}`);
+        setPhase(`Catch Good Vibes · ${collected}/8`,collected<8?'Sigue buscando orbes por las Highlands':'¡Octeto completo! Ve al laboratorio (edificio con bordes verdes)');
+        if(collected===8){phase=2;tmin=11*60;scan('Octeto completo · firma balanceada');}}});
+    // vibe killer
+    if(vkAlive){vk.rotation.y+=dt;vk.rotation.x+=dt*.7;vkCore.scale.setScalar(1+Math.sin(now*.01)*.15);
+      const d=hc.position.clone().sub(vk.position);d.y=0;const dist=d.length();
+      if(dist>2.5){d.normalize();vk.position.addScaledVector(d,3.2*dt);vk.position.y=H(vk.position.x,vk.position.z)+3;}
+      else{hc.position.addScaledVector(d.normalize(),4);flash();say('¡Bad vibes! Me empuja… miedo sin preguntas. Mantén la calma: 1 ALERTA · 2 CALMA · 3 HAMBRE.');}
+    }else if(vkRewired){vk.rotation.y+=dt*.5;vk.position.lerp(hc.position.clone().add(new THREE.Vector3(Math.cos(now*.001)*5,4,Math.sin(now*.001)*5)),dt);}
+    // npc idle
+    elder.rotation.y=Math.atan2(hc.position.x-elder.position.x,hc.position.z-elder.position.z);
+    mamba.position.y=H(mamba.position.x,mamba.position.z)+(phase===6?Math.abs(Math.sin(now*.012))*.5:0);
+    if(phase===6){strobe.color.setHSL((now*.0005)%1,1,.5);}
+    // prompt
+    const t=target();const show=t&&near(t[0],t[1]);$('prompt').style.display=show?'block':'none';if(show)$('prompt').textContent='[ E ] '+t[2];
+    if(vkAlive&&near(vk.position,9)){$('prompt').style.display='block';$('prompt').textContent='[ 1 ] ALERTA  ·  [ 2 ] CALMA  ·  [ 3 ] HAMBRE';}
+  }
+  $('time').textContent=fmt(tmin);daylight();
+  // camera
+  const off=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(11);
+  const cp=hc.position.clone().add(off);cp.y=Math.max(cp.y,H(cp.x,cp.z)+1.2);
+  camera.position.lerp(cp,.12);camera.lookAt(hc.position.clone().add(new THREE.Vector3(0,2,0)));
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
